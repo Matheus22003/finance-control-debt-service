@@ -106,15 +106,15 @@ The schema is managed by Entity Framework Core migrations. The application runs 
 
 Required outside `Development`:
 
-\`\`\`text
+```text
 ConnectionStrings__DebtDatabase
-\`\`\`
+```
 
 Local default in `appsettings.Development.json`:
 
-\`\`\`text
+```text
 Host=localhost;Port=5432;Database=finance_control_debt;Username=debt_app;Password=[redacted]
-\`\`\`
+```
 
 ## Authentication and access
 
@@ -128,31 +128,31 @@ Each request receives a UUID in the `X-Correlation-ID` header. The service prese
 
 The SDK is pinned to `10.0.301` by `global.json` and `dotnet-ef` is pinned to `10.0.10` by the local tool manifest.
 
-\`\`\`powershell
+```powershell
 Set-Location FinanceControl.DebtService
 dotnet tool restore
 dotnet restore FinanceControl.DebtService.sln --locked-mode
 dotnet run --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj
-\`\`\`
+```
 
 The local profile uses `http://localhost:5085`.
 
 ## Migrations
 
-\`\`\`powershell
-dotnet ef migrations add MigrationName \`
-  --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj \`
-  --startup-project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj \`
+```powershell
+dotnet ef migrations add MigrationName `
+  --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj `
+  --startup-project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj `
   --output-dir Persistence/Migrations
-\`\`\`
+```
 
 ## Tests
 
 Tests use EF Core InMemory `10.0.10`. The migration and Npgsql provider are additionally validated against real PostgreSQL through Docker Compose.
 
-\`\`\`powershell
+```powershell
 dotnet test FinanceControl.DebtService.sln --configuration Release
-\`\`\`
+```
 
 ## Continuous integration
 

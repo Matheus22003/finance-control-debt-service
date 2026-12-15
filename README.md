@@ -158,7 +158,7 @@ dotnet test FinanceControl.DebtService.sln --configuration Release
 
 The `.github/workflows/ci.yml` workflow runs on pushes and pull requests to `main` and `develop`, and supports manual runs. The pipeline restores locked dependencies, runs Release tests and validates the Debt Service Docker image.
 
-The `.github/workflows/publish-image.yml` workflow publishes a multi-architecture `linux/amd64` and `linux/arm64` image to GHCR when a `v*` tag is created or the workflow is run manually. Publication includes SBOM and build provenance.
+The `.github/workflows/publish-image.yml` workflow publishes a multi-architecture `linux/amd64` and `linux/arm64` image to GHCR on pushes to `develop` and `main`, when a `v*` tag is created, or by manual run. Publication includes SBOM and build provenance.
 
 ## Direct package versions
 

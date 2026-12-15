@@ -1,25 +1,24 @@
 # Finance Control - Debt Service
 
-Microserviço responsável por pessoas, despesas compartilhadas, divisões, pagamentos, histórico e simplificação de transferências.
+**English** | [Português (Brasil)](README.pt-BR.md)
 
-## Posição na arquitetura
+Microservice responsible for people, shared expenses, splits, payments, history and simplified settlements.
 
-Este serviço é interno: o [`finance-control-bff`](https://github.com/Matheus22003/finance-control-bff)
-é o único componente público e responsável pela autenticação. O serviço mantém
-seu próprio banco e não acessa o banco do Finance Service.
+## Place in the architecture
 
-### Mapa do projeto
+This service is internal. The [finance-control-bff](https://github.com/Matheus22003/finance-control-bff) is the only public component and owns authentication. Debt Service keeps its own database and never accesses the Finance Service database.
 
-| Repositório | Papel |
+### Project map
+
+| Repository | Role |
 |---|---|
-| [`finance-control-bff`](https://github.com/Matheus22003/finance-control-bff) | API pública e agregação |
-| [`finance-control-finance-service`](https://github.com/Matheus22003/finance-control-finance-service) | Domínio financeiro |
-| `finance-control-debt-service` | Pessoas, amizades, grupos, dívidas, pagamentos e liquidação |
-| [`finance-control-infra`](https://github.com/Matheus22003/finance-control-infra) | PostgreSQL, redes, Compose e deploy |
-| [`finance-control-docs`](https://github.com/Matheus22003/finance-control-docs) | Contratos, arquitetura e operação |
+| [finance-control-bff](https://github.com/Matheus22003/finance-control-bff) | Public API and aggregation |
+| [finance-control-finance-service](https://github.com/Matheus22003/finance-control-finance-service) | Finance domain |
+| finance-control-debt-service | People, friendships, groups, debts, payments and settlement |
+| [finance-control-infra](https://github.com/Matheus22003/finance-control-infra) | PostgreSQL, networks, Compose and deployment |
+| [finance-control-docs](https://github.com/Matheus22003/finance-control-docs) | Contracts, architecture and operations |
 
-Use o Compose de `finance-control-infra` para validar a integração com BFF e
-PostgreSQL; os endpoints internos de ciclo de vida nunca devem ser publicados.
+Use the Compose project in `finance-control-infra` to validate integration with the BFF and PostgreSQL. Internal lifecycle endpoints must never be published.
 
 ## Stack
 
@@ -28,151 +27,142 @@ PostgreSQL; os endpoints internos de ciclo de vida nunca devem ser publicados.
 - Entity Framework Core `10.0.10`
 - Npgsql EF Core Provider `10.0.3`
 - PostgreSQL
-- OpenAPI nativo 3.1
-- Scalar e Swagger UI
+- Native OpenAPI 3.1
+- Scalar and Swagger UI
 - ProblemDetails
 - Docker
 
-## Modelo
+## Domain model
 
-`Debt` representa uma despesa compartilhada e é o aggregate root. Cada dívida possui:
+`Debt` is a shared expense and the aggregate root. Each debt has:
 
-- uma pessoa pagadora;
-- uma ou mais participações (`DebtShare`);
-- pagamentos aplicados às participações;
-- histórico append-only das alterações;
-- status `OPEN` ou `PAID`.
+- one paying person;
+- one or more shares (`DebtShare`);
+- payments applied to shares;
+- append-only change history;
+- `OPEN` or `PAID` status.
 
-A pessoa pagadora pode ou não participar da divisão. Quando participa, sua própria cota já nasce quitada. A soma das cotas deve ser exatamente igual ao valor total.
+The paying person may or may not participate in the split. When they participate, their own share starts settled. Share totals must equal the total amount exactly.
 
-Uma única pessoa pode ser marcada como `isCurrentUser`. O resumo usa essa pessoa para calcular quanto ela deve e quanto tem a receber.
+One person can be marked as `isCurrentUser`. The summary uses that person to calculate what they owe and what they are owed.
 
 ## Endpoints
 
-| Método | Caminho | Descrição |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` | Estado da aplicação |
-| `GET` | `/api/v1/people` | Lista pessoas |
-| `GET` | `/api/v1/people/{id}` | Consulta uma pessoa |
-| `POST` | `/api/v1/people` | Cria uma pessoa |
-| `PUT` | `/api/v1/people/{id}` | Atualiza uma pessoa |
-| `DELETE` | `/api/v1/people/{id}` | Exclui uma pessoa sem vínculos |
-| `GET` | `/api/v1/debts` | Lista despesas compartilhadas |
-| `GET` | `/api/v1/debts/{id}` | Consulta uma despesa |
-| `POST` | `/api/v1/debts` | Cria uma despesa e suas cotas |
-| `PUT` | `/api/v1/debts/{id}` | Atualiza descrição, categoria e vencimento |
-| `DELETE` | `/api/v1/debts/{id}` | Exclui o aggregate |
-| `GET` | `/api/v1/debts/summary` | Resumo relativo à pessoa atual |
-| `GET` | `/api/v1/debts/settlements/simplified` | Sugere transferências líquidas |
-| `GET` | `/api/v1/debts/settlements/simplified/transfers` | Lista o plano simplificado ativo |
-| `GET` | `/api/v1/debts/settlements/simplified/transfers/pending-confirmation` | Lista transferências aguardando confirmação do usuário |
-| `POST` | `/api/v1/debts/settlements/simplified/transfers` | Registra uma transferência sugerida |
-| `POST` | `/api/v1/debts/settlements/simplified/transfers/{transferId}/confirm` | Confirma o recebimento |
-| `POST` | `/api/v1/debts/settlements/simplified/transfers/{transferId}/reject` | Recusa a transferência e cancela o plano |
-| `GET` | `/api/v1/debts/{id}/payments` | Lista pagamentos da dívida |
-| `POST` | `/api/v1/debts/{id}/shares/{shareId}/payments` | Registra pagamento em uma cota |
-| `PUT` | `/api/v1/debts/{id}/payments/{paymentId}` | Corrige um pagamento |
-| `DELETE` | `/api/v1/debts/{id}/payments/{paymentId}` | Remove um pagamento e reabre a dívida quando necessário |
-| `GET` | `/api/v1/debts/{id}/history` | Consulta o histórico da dívida |
-| `GET` | `/api/v1/debts/analysis-context` | Calcula totais, vencimentos e concentrações para análise pelo BFF |
+| `GET` | `/health` | Application status |
+| `GET` | `/api/v1/people` | Lists people |
+| `GET` | `/api/v1/people/{id}` | Gets one person |
+| `POST` | `/api/v1/people` | Creates a person |
+| `PUT` | `/api/v1/people/{id}` | Updates a person |
+| `DELETE` | `/api/v1/people/{id}` | Deletes a person without links |
+| `GET` | `/api/v1/debts` | Lists shared expenses |
+| `GET` | `/api/v1/debts/{id}` | Gets one shared expense |
+| `POST` | `/api/v1/debts` | Creates an expense and its shares |
+| `PUT` | `/api/v1/debts/{id}` | Updates description, category and due date |
+| `DELETE` | `/api/v1/debts/{id}` | Deletes the aggregate |
+| `GET` | `/api/v1/debts/summary` | Summary for the current person |
+| `GET` | `/api/v1/debts/settlements/simplified` | Suggests net transfers |
+| `GET` | `/api/v1/debts/settlements/simplified/transfers` | Lists the active simplified plan |
+| `GET` | `/api/v1/debts/settlements/simplified/transfers/pending-confirmation` | Lists transfers awaiting confirmation |
+| `POST` | `/api/v1/debts/settlements/simplified/transfers` | Registers a suggested transfer |
+| `POST` | `/api/v1/debts/settlements/simplified/transfers/{transferId}/confirm` | Confirms receipt |
+| `POST` | `/api/v1/debts/settlements/simplified/transfers/{transferId}/reject` | Rejects the transfer and cancels the plan |
+| `GET` | `/api/v1/debts/{id}/payments` | Lists debt payments |
+| `POST` | `/api/v1/debts/{id}/shares/{shareId}/payments` | Records a share payment |
+| `PUT` | `/api/v1/debts/{id}/payments/{paymentId}` | Corrects a payment |
+| `DELETE` | `/api/v1/debts/{id}/payments/{paymentId}` | Removes a payment and reopens the debt when needed |
+| `GET` | `/api/v1/debts/{id}/history` | Gets debt history |
+| `GET` | `/api/v1/debts/analysis-context` | Calculates totals, due dates and concentrations for BFF analysis |
 
-Endpoints internos de ciclo de vida:
+Internal lifecycle endpoints:
 
-- `GET /api/v1/internal/account-data/deletion-eligibility`: verifica pendências que bloqueiam a exclusão da conta;
-- `DELETE /api/v1/internal/account-data`: remove vínculos privados e anonimiza históricos concluídos.
+- `GET /api/v1/internal/account-data/deletion-eligibility`: checks pending items that block account deletion;
+- `DELETE /api/v1/internal/account-data`: removes private links and anonymizes completed history.
 
-Os endpoints internos recebem o usuário no header `X-Finance-Control-User-Id` enviado pelo BFF e ficam restritos à rede interna no Docker Compose. A remoção é idempotente.
+Internal endpoints receive the user in the `X-Finance-Control-User-Id` header sent by the BFF and are restricted to the internal Docker Compose network. Deletion is idempotent.
 
-Em `Development`, também estão disponíveis:
+In `Development`, these interfaces are also available:
 
 - OpenAPI: `/openapi/v1.json`
 - Scalar: `/scalar/v1`
 - Swagger UI: `/swagger`
 
-## Contexto analítico de dívidas
+## Debt analysis context
 
-O endpoint `/api/v1/debts/analysis-context` calcula de forma determinística a posição do usuário em todas as dívidas acessíveis: total a pagar, total a receber, itens quitados, atrasados, próximos do vencimento e concentração por categoria e grupo. O Debt Service continua responsável por todos os cálculos; o BFF sanitiza o resultado antes de utilizá-lo com qualquer provedor de IA.
+The `/api/v1/debts/analysis-context` endpoint deterministically calculates the user's position across accessible debts, including payable and receivable totals, settled and overdue items, upcoming due dates, and concentration by category and group. Debt Service owns every calculation. The BFF sanitizes the result before sending it to any AI provider.
 
-## Simplificação de transferências
+## Simplified settlements
 
-O serviço calcula o saldo líquido de cada pessoa considerando todas as cotas pendentes. Um algoritmo determinístico combina devedores e credores e produz no máximo `n - 1` transferências para `n` pessoas com saldo diferente de zero.
+The service calculates each person's net balance across pending shares. A deterministic algorithm matches debtors and creditors and produces at most `n - 1` transfers for `n` people with a non-zero balance.
 
-O cálculo continua sendo uma projeção sem efeitos colaterais. Quando o pagador registra uma sugestão, o serviço cria um plano que guarda uma fotografia das cotas originais e todas as transferências simplificadas necessárias. Cada destinatário confirma o recebimento; somente depois de todas as confirmações o plano distribui os pagamentos entre as cotas originais e quita as dívidas de forma atômica.
+The calculation remains a projection without side effects. When the payer registers a suggestion, the service creates a plan with a snapshot of the original shares and every required simplified transfer. Each recipient confirms receipt. Only after all confirmations does the plan distribute payments across the original shares and settle debts atomically.
 
-Se alguma dívida mudar enquanto o plano estiver ativo, ele é cancelado e deve ser recalculado. Uma recusa também cancela o plano inteiro, evitando liquidação parcial ou saldos inconsistentes.
+If any debt changes while the plan is active, the plan is cancelled and must be recalculated. A rejection also cancels the whole plan, preventing partial settlement or inconsistent balances.
 
-## Persistência
+## Persistence
 
-O schema é controlado pelas migrations do Entity Framework Core. A aplicação executa `Database.MigrateAsync()` ao iniciar fora do ambiente de testes.
+The schema is managed by Entity Framework Core migrations. The application runs `Database.MigrateAsync()` at startup outside test environments.
 
-Variável obrigatória fora de Development:
+Required outside `Development`:
 
-```text
+\`\`\`text
 ConnectionStrings__DebtDatabase
-```
+\`\`\`
 
-Valor local padrão em `appsettings.Development.json`:
+Local default in `appsettings.Development.json`:
 
-```text
-Host=localhost;Port=5432;Database=finance_control_debt;Username=debt_app;Password=local_debt_password
-```
+\`\`\`text
+Host=localhost;Port=5432;Database=finance_control_debt;Username=debt_app;Password=[redacted]
+\`\`\`
 
-## Autenticação e acesso
+## Authentication and access
 
-O Debt Service não emite nem valida JWT. O BFF permanece como único ponto de autenticação e o serviço fica em rede interna no Docker Compose.
+Debt Service does not issue or validate JWTs. The BFF remains the only authentication boundary and the service stays on the internal Docker Compose network.
 
-## Observabilidade
+## Observability
 
-Cada requisição recebe um UUID no header `X-Correlation-ID`. O serviço preserva
-um valor válido propagado pelo BFF ou gera um novo, devolve-o na resposta e o
-inclui nas respostas ProblemDetails. Os logs são emitidos em JSON com o ID de
-correlação, método, caminho, status HTTP e duração, sem registrar payloads ou
-informações financeiras sensíveis.
+Each request receives a UUID in the `X-Correlation-ID` header. The service preserves a valid value propagated by the BFF or generates a new one, returns it in the response and includes it in ProblemDetails. JSON logs include the correlation ID, method, path, HTTP status and duration without financial payloads or sensitive data.
 
-## Execução local
+## Local execution
 
-O SDK é fixado em `10.0.301` pelo `global.json` e a ferramenta `dotnet-ef` em `10.0.10` pelo manifest local.
+The SDK is pinned to `10.0.301` by `global.json` and `dotnet-ef` is pinned to `10.0.10` by the local tool manifest.
 
-```powershell
+\`\`\`powershell
 Set-Location FinanceControl.DebtService
 dotnet tool restore
 dotnet restore FinanceControl.DebtService.sln --locked-mode
 dotnet run --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj
-```
+\`\`\`
 
-A aplicação usa `http://localhost:5085` pelo perfil local.
+The local profile uses `http://localhost:5085`.
 
 ## Migrations
 
-```powershell
-dotnet ef migrations add NomeDaMigration `
-  --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj `
-  --startup-project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj `
+\`\`\`powershell
+dotnet ef migrations add MigrationName \`
+  --project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj \`
+  --startup-project src/FinanceControl.DebtService/FinanceControl.DebtService.csproj \`
   --output-dir Persistence/Migrations
-```
+\`\`\`
 
-## Testes
+## Tests
 
-Os testes usam EF Core InMemory `10.0.10`. A migration e o provider Npgsql são validados adicionalmente no PostgreSQL real pelo Docker Compose.
+Tests use EF Core InMemory `10.0.10`. The migration and Npgsql provider are additionally validated against real PostgreSQL through Docker Compose.
 
-```powershell
+\`\`\`powershell
 dotnet test FinanceControl.DebtService.sln --configuration Release
-```
+\`\`\`
 
-## Integração contínua
+## Continuous integration
 
-O workflow `.github/workflows/ci.yml` é executado em pushes e pull requests para
-`main` e `develop`, além de permitir execução manual. A pipeline restaura as
-dependências pelo lock file, executa os testes em `Release` e valida a imagem
-Docker do Debt Service.
+The `.github/workflows/ci.yml` workflow runs on pushes and pull requests to `main` and `develop`, and supports manual runs. The pipeline restores locked dependencies, runs Release tests and validates the Debt Service Docker image.
 
-O workflow `.github/workflows/publish-image.yml` publica no GHCR uma imagem
-multiarch `linux/amd64` e `linux/arm64` quando uma tag `v*` é criada ou por
-execução manual. A publicação inclui SBOM e proveniência do build.
+The `.github/workflows/publish-image.yml` workflow publishes a multi-architecture `linux/amd64` and `linux/arm64` image to GHCR when a `v*` tag is created or the workflow is run manually. Publication includes SBOM and build provenance.
 
-## Pacotes com versão direta
+## Direct package versions
 
-Aplicação:
+Application:
 
 - `Microsoft.AspNetCore.OpenApi` `10.0.10`
 - `Microsoft.EntityFrameworkCore` `10.0.10`
@@ -183,7 +173,7 @@ Aplicação:
 - `Scalar.AspNetCore` `2.16.17`
 - `Swashbuckle.AspNetCore.SwaggerUI` `10.2.3`
 
-Testes:
+Tests:
 
 - `Microsoft.AspNetCore.Mvc.Testing` `10.0.10`
 - `Microsoft.EntityFrameworkCore.InMemory` `10.0.10`

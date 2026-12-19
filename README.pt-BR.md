@@ -2,6 +2,8 @@
 
 [English](README.md) | **Português (Brasil)**
 
+[![CI](https://github.com/Matheus22003/finance-control-debt-service/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Matheus22003/finance-control-debt-service/actions/workflows/ci.yml)
+
 Microserviço responsável por pessoas, amizades, grupos, despesas compartilhadas, divisões, pagamentos, histórico, relatórios históricos e simplificação de transferências. Ele é consumido somente pelo BFF dentro da arquitetura do Finance Control.
 
 ## Posição na arquitetura

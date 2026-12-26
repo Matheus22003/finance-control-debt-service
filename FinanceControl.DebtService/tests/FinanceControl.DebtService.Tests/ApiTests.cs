@@ -607,6 +607,46 @@ public sealed class ApiTests(DebtServiceApplicationFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task DebtOfAnotherUser_IsNotFoundByIdAndAbsentFromTheOutsidersList()
+    {
+        await factory.ResetDatabaseAsync();
+        var payer = await CreatePersonAsync("Payer", null, true);
+        var participant = await CreatePersonAsync("Participant", null, false);
+        var debt = await CreateDebtAsync(
+            "Private trip",
+            150m,
+            payer.Id,
+            "TRAVEL",
+            [(participant.Id, 150m)]);
+
+        // A registered user who is neither creator, payer nor participant.
+        using var outsiderClient = factory.CreateClient();
+        outsiderClient.DefaultRequestHeaders.Add(
+            "X-Finance-Control-User-Id",
+            "e213f309-a284-4bd8-9678-d80135a68887");
+        var byIdResponse = await outsiderClient.GetAsync($"/api/v1/debts/{debt.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, byIdResponse.StatusCode);
+        Assert.Equal("application/problem+json", byIdResponse.Content.Headers.ContentType?.MediaType);
+        var body = await byIdResponse.Content.ReadAsStringAsync();
+        using (var payload = JsonDocument.Parse(body))
+        {
+            Assert.Equal(404, payload.RootElement.GetProperty("status").GetInt32());
+            Assert.Equal("Resource not found", payload.RootElement.GetProperty("title").GetString());
+        }
+        Assert.DoesNotContain("Private trip", body);
+        Assert.DoesNotContain(participant.Id.ToString(), body);
+        var outsiderList = await outsiderClient.GetAsync("/api/v1/debts");
+        outsiderList.EnsureSuccessStatusCode();
+        Assert.Equal("[]", await outsiderList.Content.ReadAsStringAsync());
+
+        // Control: a participant still reads the same debt, so the 404 is visibility, not a missing row.
+        var ownerView = await GetDebtAsync(debt.Id);
+        Assert.Equal("Private trip", ownerView.Description);
+        Assert.Equal(150m, ownerView.TotalAmount);
+    }
+
+    [Fact]
     public async Task DebtUpdate_ProtectsParticipantsWithPaymentHistory()
     {
         await factory.ResetDatabaseAsync();
